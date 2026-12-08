@@ -1,13 +1,50 @@
+import React, { Suspense } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import NavBar from './components/NavBar';
+import ProtectedRoute from './components/ProtectedRoute';
+import BookParcelPage from './pages/BookParcelPage';
+import LoginPage from './pages/LoginPage';
+import MyParcelsPage from './pages/MyParcelsPage';
+
+const AgentPanel = React.lazy(() => import('./pages/AgentPanel'));
+
 function App() {
   return (
-    <main className="landing-container">
-      <section className="landing-card">
-        <h1>SwiftParcel</h1>
-        <p className="subtitle">Courier Booking &amp; Tracking System</p>
-        <p className="status-badge">Frontend setup successful</p>
-      </section>
-    </main>
-  )
+    <div className="app-shell">
+      <NavBar />
+      <main className="main-content">
+        <Routes>
+          <Route path="/" element={<LoginPage />} />
+          <Route
+            path="/book"
+            element={
+              <ProtectedRoute>
+                <BookParcelPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/my-parcels"
+            element={
+              <ProtectedRoute>
+                <MyParcelsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/agent"
+            element={
+              <ProtectedRoute requiredRole="agent">
+                <Suspense fallback={<p className="loading-state">Loading agent tools…</p>}>
+                  <AgentPanel />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </main>
+    </div>
+  );
 }
 
-export default App
+export default App;

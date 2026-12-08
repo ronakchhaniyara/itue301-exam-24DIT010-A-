@@ -117,7 +117,8 @@ Never commit `.env` files to version control.
 ## Current Implementation Status
 
 - **Phase 1 (Completed):** Initial project setup, frontend and backend dependency installation, folder scaffolding, environment templates, Git ignore rules, basic Express health endpoint (`GET /api/v1/health`), reusable `connectDB` helper (`backend/config/db.js`), and minimal landing page (`SwiftParcel`).
-- **Pending (Phases 2–5):** Database models and seeding, JWT authentication and role-based access control, parcel booking/tracking/agent APIs, frontend pages and Context state, lazy loading, hub caching (`node-cache`), `EventEmitter` listeners, and performance benchmarking.
+- **Phase 2 (Completed):** React component architecture (`ParcelCard`, `NavBar`, `ProtectedRoute`), React Router routing (`/`, `/book`, `/my-parcels`, `/agent`), `AuthContext` with `localStorage` persistence, native `fetch` API helper (`frontend/src/services/api.js`), `LoginPage`, `BookParcelPage`, `MyParcelsPage`, lazy-loaded `AgentPanel` with `Suspense`, and Vite production bundle measurements.
+- **Pending (Phases 3–5):** Database models and seeding, JWT authentication and role-based access control, parcel booking/tracking/agent APIs, hub caching (`node-cache`), `EventEmitter` listeners, and backend performance benchmarking.
 
 ## REST API Endpoints
 
@@ -129,7 +130,15 @@ _To be completed in future phases._
 
 ## Lazy Loading Performance Measurements
 
-_To be completed in future phases._
+Measured using `npm run build` (`vite build`, Vite v6.3.5) inside `frontend/` before and after converting `AgentPanel` to `React.lazy(() => import('./pages/AgentPanel'))` with `Suspense`. Raw build outputs are saved in `evidence/build-before-lazy.txt` and `evidence/build-after-lazy.txt`.
+
+| Build Variant | Main JS Bundle Filename | Main JS Bundle Size (kB) |
+| --- | --- | --- |
+| Before lazy loading | `dist/assets/index-Dg_BAVJP.js` | `178.82 kB` (gzip: `57.69 kB`) |
+| After lazy loading | `dist/assets/index-BSRBsilu.js` | `179.65 kB` (gzip: `58.17 kB`) |
+
+- **Separate `AgentPanel` chunk:** `dist/assets/AgentPanel-O21X_678.js` (`0.55 kB`, gzip: `0.30 kB`).
+- Note: Because `AgentPanel` is currently a lightweight placeholder component, splitting it into its own async chunk introduces Vite's small dynamic-import preload helper in the main entry chunk (`178.82 kB` → `179.65 kB`) while deferring download of `AgentPanel-O21X_678.js` until an authenticated agent navigates to `/agent`.
 
 ## Cache Response Time Measurements
 
