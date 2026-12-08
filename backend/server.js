@@ -2,6 +2,7 @@ const dotenv = require('dotenv');
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
+const registerNotificationListeners = require('./listeners/notificationListener');
 const requestLogger = require('./middleware/requestLogger');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
@@ -39,6 +40,7 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   await connectDB();
+  registerNotificationListeners();
   app.listen(PORT, () => {
     console.log(`SwiftParcel API server running on port ${PORT}`);
   });

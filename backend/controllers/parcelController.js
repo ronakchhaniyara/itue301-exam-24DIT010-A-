@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const parcelEvents = require('../events/parcelEvents');
+const Customer = require('../models/Customer');
 const Hub = require('../models/Hub');
 const Parcel = require('../models/Parcel');
 
@@ -43,6 +45,13 @@ const createParcel = async (req, res, next) => {
       serviceType,
       charge,
       status: 'booked',
+    });
+
+    const customer = await Customer.findById(req.user.id).select('email').lean();
+    parcelEvents.emit('parcel-booked', {
+      trackingId: parcel.trackingId,
+      destinationCity: parcel.destinationCity,
+      customerEmail: customer ? customer.email : '',
     });
 
     return res.status(201).json({

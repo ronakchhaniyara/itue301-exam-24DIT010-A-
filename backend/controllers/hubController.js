@@ -1,8 +1,24 @@
+const cache = require('../config/cache');
 const Hub = require('../models/Hub');
+
+const HUBS_CACHE_KEY = 'hubs:all';
 
 const getHubs = async (req, res, next) => {
   try {
-    const hubs = await Hub.find().sort({ name: 1 });
+    const cachedHubs = cache.get(HUBS_CACHE_KEY);
+
+    if (cachedHubs !== undefined) {
+      res.set('X-Cache', 'HIT');
+      return res.status(200).json({
+        success: true,
+        data: cachedHubs,
+      });
+    }
+
+    const hubs = await Hub.find().sort({ name: 1 }).lean();
+    cache.set(HUBS_CACHE_KEY, hubs, 60);
+
+    res.set('X-Cache', 'MISS');
     return res.status(200).json({
       success: true,
       data: hubs,
@@ -25,6 +41,8 @@ const toggleHubOperational = async (req, res, next) => {
 
     hub.isOperational = !hub.isOperational;
     const updatedHub = await hub.save();
+
+    cache.del(HUBS_CACHE_KEY);
 
     return res.status(200).json({
       success: true,

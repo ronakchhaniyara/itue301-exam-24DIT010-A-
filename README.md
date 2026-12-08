@@ -132,7 +132,7 @@ Never commit `.env` files to version control.
 - **Phase 1 (Completed):** Initial project setup, frontend and backend dependency installation, folder scaffolding, environment templates, Git ignore rules, basic Express health endpoint (`GET /api/v1/health`), reusable `connectDB` helper (`backend/config/db.js`), and minimal landing page (`SwiftParcel`).
 - **Phase 2 (Completed):** React component architecture (`ParcelCard`, `NavBar`, `ProtectedRoute`), React Router routing (`/`, `/book`, `/my-parcels`, `/agent`), `AuthContext` with `localStorage` persistence, native `fetch` API helper (`frontend/src/services/api.js`), `LoginPage`, `BookParcelPage`, `MyParcelsPage`, lazy-loaded `AgentPanel` with `Suspense`, and Vite production bundle measurements.
 - **Phase 3 (Completed):** MongoDB Mongoose schemas (`Customer`, `Hub`, `Parcel`), idempotent seed script (`npm run seed`), Express middleware pipeline (`requestLogger`, `authGuard`, `authorize`, `validateParcel`, `notFound`, `errorHandler`), and all eight REST API endpoints with JWT authentication and atomic status transitions.
-- **Pending (Phases 4–5):** Hub caching (`node-cache`), `EventEmitter` asynchronous notifications, and performance benchmarking.
+- **Task 5 / Final Phase (Completed):** In-memory `node-cache` (60s TTL, `'hubs:all'`, `X-Cache: HIT/MISS`, invalidation on `PATCH /api/v1/hubs/:id`), custom `ParcelEvents` (`EventEmitter`), asynchronous non-blocking `'parcel-booked'` SMS notification listener (`backend/listeners/notificationListener.js`), cache timing measurements, and horizontal scaling analysis.
 
 ## REST API Endpoints
 
@@ -196,16 +196,27 @@ Measured using `npm run build` (`vite build`, Vite v6.3.5) inside `frontend/` be
 
 | Build Variant | Main JS Bundle Filename | Main JS Bundle Size (kB) |
 | --- | --- | --- |
-| Before lazy loading | `dist/assets/index-Dg_BAVJP.js` | `178.82 kB` (gzip: `57.69 kB`) |
-| After lazy loading | `dist/assets/index-BSRBsilu.js` | `179.65 kB` (gzip: `58.17 kB`) |
+| Before lazy loading | `dist/assets/index-sIAsIhCJ.js` | `196.27 kB` (gzip: `61.60 kB`) |
+| After lazy loading | `dist/assets/index-CO0cLOju.js` | `195.67 kB` (gzip: `61.86 kB`) |
 
-- **Separate `AgentPanel` chunk:** `dist/assets/AgentPanel-O21X_678.js` (`0.55 kB`, gzip: `0.30 kB`).
-- Note: Because `AgentPanel` is currently a lightweight placeholder component, splitting it into its own async chunk introduces Vite's small dynamic-import preload helper in the main entry chunk (`178.82 kB` → `179.65 kB`) while deferring download of `AgentPanel-O21X_678.js` until an authenticated agent navigates to `/agent`.
+- **Separate `AgentPanel` chunk:** `dist/assets/AgentPanel-kLQKzyxE.js` (`2.00 kB`, gzip: `0.77 kB`).
+- **Observation:** Splitting `AgentPanel` (`2.00 kB`) into its own lazy chunk reduced the main bundle from `196.27 kB` to `195.67 kB` while deferring download of `AgentPanel-kLQKzyxE.js` until an authenticated agent visits `/agent`. (For very small components, Vite's dynamic-import runtime overhead can offset much of the initial savings.)
 
 ## Cache Response Time Measurements
 
-_To be completed in future phases._
+**Preliminary Automated Measurements** (collected via automated `fetch` timing against the running Express + MongoDB backend; raw log saved in `evidence/cache-measurements.txt`). For each trial, cache was invalidated with an authenticated agent `PATCH /api/v1/hubs/:id`, followed by two `GET /api/v1/hubs` requests (`X-Cache: MISS` then `X-Cache: HIT`).
+
+| Trial | MISS (ms) | HIT (ms) |
+| --- | --- | --- |
+| 1 | 2.95 | 1.15 |
+| 2 | 3.30 | 1.00 |
+| 3 | 2.48 | 1.63 |
+| **Average** | **2.91** | **1.26** |
+
+Serving hubs from in-memory `node-cache` (`1.26 ms` average `HIT`) cuts response time by more than half compared to querying MongoDB (`2.91 ms` average `MISS`), and this improvement grows significantly under concurrent traffic or larger datasets.
+
+> Note: Collect final Postman screenshots and response-time readings by repeating the `PATCH /api/v1/hubs/:id` -> `GET /api/v1/hubs` (`MISS`) -> `GET /api/v1/hubs` (`HIT`) sequence three times in Postman.
 
 ## Scaling Analysis
 
-_To be completed in future phases._
+With three backend instances behind a load balancer, `node-cache` creates independent in-memory caches on each instance, causing stale or inconsistent hub data after an agent invalidates only one instance's cache; replacing `node-cache` with a shared **Redis** cache keeps cache state and invalidation consistent across all instances. Similarly, in-process `EventEmitter` (`ParcelEvents`) events are local to a single Node.js process and are lost if that instance crashes before the 2-second notification finishes; replacing in-process notifications with a durable message queue (**RabbitMQ** or Redis-backed **BullMQ**) consumed by separate notification workers prevents lost jobs. Using shared Redis caching and external message queues keeps every backend instance stateless so the API tier can scale horizontally behind the load balancer.

@@ -1,7 +1,9 @@
 import React, { Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import Footer from './components/Footer';
 import NavBar from './components/NavBar';
 import ProtectedRoute from './components/ProtectedRoute';
+import { useAuth } from './context/AuthContext';
 import BookParcelPage from './pages/BookParcelPage';
 import LoginPage from './pages/LoginPage';
 import MyParcelsPage from './pages/MyParcelsPage';
@@ -9,10 +11,12 @@ import MyParcelsPage from './pages/MyParcelsPage';
 const AgentPanel = React.lazy(() => import('./pages/AgentPanel'));
 
 function App() {
+  const { token } = useAuth();
+
   return (
     <div className="app-shell">
       <NavBar />
-      <main className="main-content">
+      <main className={token ? 'main-content' : 'main-content main-content-auth'}>
         <Routes>
           <Route path="/" element={<LoginPage />} />
           <Route
@@ -43,6 +47,7 @@ function App() {
           />
         </Routes>
       </main>
+      <Footer />
     </div>
   );
 }

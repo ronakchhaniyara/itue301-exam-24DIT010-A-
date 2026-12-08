@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import ParcelCard from '../components/ParcelCard';
 import { useAuth } from '../context/AuthContext';
 import { cancelParcel, getMyParcels } from '../services/api';
@@ -86,39 +86,83 @@ function MyParcelsPage() {
 
   return (
     <section className="page-container">
-      <div className="page-header toolbar-header">
-        <div>
+      <div className="dashboard-header">
+        <div className="page-header">
           <h1>My Parcels</h1>
-          <p className="page-subtitle">View, filter, and manage your parcel bookings.</p>
+          <p className="page-subtitle">Manage and track your shipments.</p>
         </div>
 
-        <div className="filter-group">
-          <label htmlFor="status-filter">Filter by Status</label>
-          <select
-            id="status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            {STATUS_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
+        <div className="dashboard-actions">
+          <div className="filter-group">
+            <label htmlFor="status-filter">Status Filter</label>
+            <select
+              id="status-filter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              {STATUS_OPTIONS.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Link to="/book" className="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Book New Parcel</span>
+          </Link>
         </div>
       </div>
 
-      {loading && <p className="loading-state">Loading your parcels...</p>}
+      {loading && (
+        <div className="card loading-card" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <p>Loading your shipments...</p>
+        </div>
+      )}
+
       {error && <p className="alert alert-error">{error}</p>}
       {actionError && <p className="alert alert-error">{actionError}</p>}
 
       {!loading && !error && filteredParcels.length === 0 && (
         <div className="empty-state card">
+          <svg
+            width="64"
+            height="64"
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="empty-state-svg"
+            aria-hidden="true"
+          >
+            <rect x="8" y="8" width="48" height="48" rx="12" fill="#EFF6FF" />
+            <path
+              d="M18 24L32 17L46 24V40L32 47L18 40V24Z"
+              fill="#DBEAFE"
+              stroke="#2563EB"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <path d="M18 24L32 31L46 24" stroke="#2563EB" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M32 31V47" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <h3>
+            {parcels.length === 0
+              ? 'No shipments booked yet'
+              : `No "${statusFilter}" parcels found`}
+          </h3>
           <p>
             {parcels.length === 0
-              ? 'No parcels found. Book your first parcel to get started.'
-              : `No parcels match the "${statusFilter}" status filter.`}
+              ? 'Create your first parcel booking to receive a tracking ID and follow delivery updates.'
+              : 'Try selecting another status filter or book a new parcel.'}
           </p>
+          <Link to="/book" className="btn btn-primary">
+            Book a Parcel
+          </Link>
         </div>
       )}
 
